@@ -398,7 +398,10 @@ function show(id) {
 }
 /* ───── 2. 보석 고르기 → 3. 색이 번지고 낱말이 나온다 ───── */
 let pick = null;
-document.querySelectorAll('.stone').forEach((b,i) => b.onclick = async () => {
+let fresh = false; // 포장을 뜯고 떼는 손가락이 보석까지 고르지 않게, 보석을 새로 누른 때만 받는다
+document.querySelectorAll('.stone').forEach(b => b.onpointerdown = () => { fresh = true; });
+document.querySelectorAll('.stone').forEach((b,i) => b.onclick = async e => {
+  if (e.detail && !fresh) return;
   if (pick) return; st.sel = i; pick = WORDS[i][(seed + i*3) % 4]; // 같은 분이 같은 보석을 고르면 늘 같은 낱말
   $('word').textContent = pick[0]; $('mean').textContent = pick[1]; $('wish').textContent = pick[2];
   makeTicket(); await move('bloom',1,1700,x => 1-(1-x)**3); await wait(250);
@@ -432,8 +435,8 @@ function makeTicket() { return ready ||= (async () => {
   const dw = say('유승환',104,172,62,{w:900,al:'left',ls:-2,sh:8}); say('.',104+dw,172,62,{w:900,al:'left',col:'gold',sh:8});
   say('1/1',W-104,152,38,{w:900,al:'right',col:'gold',sh:6}); say('단 한 장',W-104,194,25,{al:'right',ls:4,col:'#c8dccb'});
   if (unit) { // 큰 숫자 + 작은 단위
-    c.font = `900 480px ${SANS}`; if ('letterSpacing' in c) c.letterSpacing = '0px'; const a = c.measureText(big).width; const uz = unit.length > 1 ? 150 : 190; c.font = `900 ${uz}px ${SANS}`; const b = c.measureText(unit).width, x = X-(a+b+6)/2;
-    say(big,x,815,480,{w:900,al:'left',col:'gold',sh:22,max:900}); say(unit,x+a+6,635,uz,{w:900,al:'left',col:'gold',sh:16});
+    c.font = `900 480px ${SANS}`; if ('letterSpacing' in c) c.letterSpacing = '0px'; const a = c.measureText(big).width; const uz = unit.length > 1 ? 150 : 190; c.font = `900 ${uz}px ${SANS}`; const b = c.measureText(unit).width, k = Math.min(1,820/(a+b+6)), x = X-(a+b+6)*k/2; // 자릿수가 많으면 테두리 안으로 줄인다
+    say(big,x,640+175*k,480*k,{w:900,al:'left',col:'gold',sh:22,max:900}); say(unit,x+(a+6)*k,640-5*k,uz*k,{w:900,al:'left',col:'gold',sh:16});
   } else say(big,X,715,250,{w:900,col:'gold',sh:20,max:800,ls:-6});
   say(label,X,936,42,{ls:9,sh:8});
   c.font = `700 74px ${SANS}`; if ('letterSpacing' in c) c.letterSpacing = '-2px'; let z = 74; const L = line ? line+' ' : '', R2 = (info.call || info.who)+'.'; while (c.measureText(L+R2).width > 830 && z > 34) { z -= 2; c.font = `700 ${z}px ${SANS}`; }
@@ -465,7 +468,7 @@ $('save').onclick = async () => {
   if (phone && navigator.canShare && navigator.canShare({files:[file]})) {
     try { await navigator.share({files:[file]}); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  if (inApp) { tip.textContent = info.kid ? '위 카드를 길게 눌러서 저장해' : '위 카드를 길게 눌러 저장해 주세요'; return; }
+  if (inApp) { tip.textContent = info.kid ? '카드를 길게 눌러서 저장해. 안 되면 화면을 캡처해' : '카드를 길게 눌러 저장해 주세요. 안 되면 화면을 캡처해 주세요'; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   tip.textContent = info.kid ? '저장이 안 됐으면 카드를 길게 눌러 봐' : '저장되지 않았다면 카드를 길게 눌러 주세요';
 };
