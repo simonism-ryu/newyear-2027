@@ -461,16 +461,22 @@ function confetti(dt) {
   if (!bits.length) return; const c = $('fx').getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
   bits = bits.filter(b => b.y < H+30); for (const b of bits) { b.vx *= 1-1.5*dt; b.vy = Math.min(b.vy*(1-1.5*dt)+H*1.0*dt,H*.22); b.x += b.vx*dt; b.y += b.vy*dt; b.r += b.w*dt; b.p += dt*7; c.save(); c.translate(b.x,b.y); c.rotate(b.r); c.scale(1,Math.cos(b.p)); c.fillStyle = b.c; c.fillRect(-b.s*.7,-b.s*.45,b.s*1.4,b.s*.9); c.restore(); }
 }
+// 카톡 안의 창은 이미지 저장을 막는다 → 카드만 휴대폰의 일반 인터넷 창에서 다시 연다
+const cardUrl = () => { const u = new URL(location.href); u.hash = (u.hash.slice(1).replace(/&?card=\d/,'') + '&card=' + st.sel).replace(/^&/,''); return u.href; };
 $('save').onclick = async () => {
   const tip = $('saveTip'), ua = navigator.userAgent, name = '2027_유승환_사용권.png';
   const inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER/i.test(ua), phone = /Android|iPhone|iPad/i.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1);
+  if (/KAKAOTALK/i.test(ua) && phone) {
+    tip.textContent = info.kid ? '인터넷 창에서 카드가 열리면 한 번 더 눌러 줘' : '인터넷 창에서 카드가 열리면 한 번 더 눌러 주세요';
+    location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(cardUrl()); return;
+  }
   const file = new File([blob], name, {type:'image/png'});
-  if (phone && navigator.canShare && navigator.canShare({files:[file]})) {
+  if (phone && !/Android/i.test(ua) && navigator.canShare && navigator.canShare({files:[file]})) {
     try { await navigator.share({files:[file]}); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   if (inApp) { tip.textContent = info.kid ? '카드를 길게 눌러서 저장해. 안 되면 화면을 캡처해' : '카드를 길게 눌러 저장해 주세요. 안 되면 화면을 캡처해 주세요'; return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
-  tip.textContent = info.kid ? '저장이 안 됐으면 카드를 길게 눌러 봐' : '저장되지 않았다면 카드를 길게 눌러 주세요';
+  tip.textContent = info.kid ? '갤러리나 다운로드 폴더를 확인해 봐' : '갤러리나 다운로드 폴더를 확인해 주세요';
 };
 /* ───── 시작 ───── */
 (async () => {
@@ -483,6 +489,11 @@ $('save').onclick = async () => {
     cv.addEventListener('webglcontextlost', () => { G = null; document.body.classList.add('nogl'); alt(); });
   } catch (e) { console.warn(e); G = null; document.body.classList.add('nogl'); }
   layout(); addEventListener('resize', layout); requestAnimationFrame(frame);
+  const ci = (location.hash.match(/[#&]card=([0-2])$/) || [])[1];
+  if (ci) { // 저장하려고 다시 연 창: 카드부터 보여 준다
+    opened = true; st.sel = +ci; pick = WORDS[ci][(seed + ci*3) % 4]; st.blue = 1; $('s1').hidden = true; await makeTicket(); $('altImg').hidden = true;
+    $('saveTip').textContent = info.kid ? '버튼을 누르면 휴대폰에 저장돼' : '버튼을 누르면 휴대폰에 저장됩니다'; $('s4').classList.add('fade'); show('s4');
+  }
 })();
 </script>
 </body>
